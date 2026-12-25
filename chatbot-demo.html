@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RuleBot Chatbot</title>
+<meta name="claude:search" content="A simple rule-based chatbot demo. Type a message and get a reply chosen by keyword and pattern matching, with the detected intent shown. It greets, remembers your name, tells time and date, and tells a joke.">
+<style>
+:root{--bg:#f6f7fb;--fg:#1b2030;--card:#fff;--line:#d8dce8;--me:#dbe7ff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151f;--fg:#e8ebf5;--card:#1c2130;--line:#323a50;--me:#24406e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151f;--fg:#e8ebf5;--card:#1c2130;--line:#323a50;--me:#24406e;color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{box-sizing:border-box;height:100%;max-width:32rem;margin:auto;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
+h1{margin:0;font-size:1.3rem}
+#log{flex:1;overflow-y:auto}
+p{width:fit-content;max-width:85%;margin:.4rem 0;padding:.5rem .7rem;border-radius:10px;background:var(--card);overflow-wrap:anywhere}
+p.me{margin-left:auto;background:var(--me)}
+small{display:block;opacity:.6}
+.row{display:flex;gap:.5rem}
+input,button{font:inherit;padding:.6rem;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+input{flex:1;min-width:0}
+</style></head><body><main>
+<h1>RuleBot</h1>
+<div id="log" aria-live="polite"></div>
+<div class="row"><input id="in" placeholder="Try: hello, help, my name is Asha" aria-label="Message"><button id="send">Send</button></div>
+</main>
+<script>
+const R=[
+['greeting',[/\b(hi|hello|hey)\b/,/\bgood (morning|afternoon|evening)\b/],['Hello! How can I help you?','Hi there!']],
+['bot_name',[/\byour name\b/,/\bwho are you\b/],['I am RuleBot, a rule-based chatbot.']],
+['how_are_you',[/\bhow are you\b/],['I am doing well, thanks for asking!']],
+['help',[/\bhelp\b/,/\bwhat can you do\b/],['I can greet you, remember your name, tell the time and date, and tell a joke.']],
+['time',[/\btime\b/],['The time is {time}.']],
+['date',[/\bdate\b/,/\bwhat day\b/],['Today is {date}.']],
+['joke',[/\bjoke\b/],['Why do programmers prefer dark mode? Because light attracts bugs.']],
+['thanks',[/\b(thanks|thank you)\b/],['You’re welcome!']],
+['goodbye',[/\b(bye|goodbye|exit|quit)\b/],['Goodbye! Have a nice day.']]];
+let userName='';
+const clean=t=>t.toLowerCase().replace(/[^a-z0-9\s]/g,'').trim().replace(/\s+/g,' ');
+function respond(msg){
+  const t=clean(msg),m=t.match(/\bmy name is ([a-z]+)/);
+  if(!t)return['empty','Please type something.'];
+  if(m){userName=m[1][0].toUpperCase()+m[1].slice(1);return['set_name',`Nice to meet you, ${userName}!`]}
+  if(/\bmy name\b/.test(t))return['get_name',userName?`Your name is ${userName}.`:'You haven’t told me your name yet.'];
+  let best=null,score=0;
+  for(const r of R){const s=r[1].filter(p=>p.test(t)).length;if(s>score){best=r;score=s}}
+  if(!best)return['fallback','Sorry, I didn’t understand. Type “help” to see what I can do.'];
+  const reply=best[2][Math.floor(Math.random()*best[2].length)],now=new Date();
+  return[best[0],reply.replace('{time}',now.toLocaleTimeString()).replace('{date}',now.toDateString())];
+}
+const $=id=>document.getElementById(id);
+function add(text,me,intent){
+  const p=document.createElement('p');p.textContent=text;if(me)p.className='me';
+  if(intent){const s=document.createElement('small');s.textContent='intent: '+intent;p.append(s)}
+  $('log').append(p);$('log').scrollTop=$('log').scrollHeight;
+}
+function send(){
+  const v=$('in').value.trim();if(!v)return;
+  add(v,true);const[i,r]=respond(v);add(r,false,i);$('in').value='';$('in').focus();
+}
+$('send').onclick=send;
+$('in').onkeydown=e=>{if(e.key==='Enter')send()};
+add('Hello! I am RuleBot. Type “help” to begin.');
+</script></body></html>
